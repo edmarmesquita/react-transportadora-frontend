@@ -169,15 +169,16 @@ describe("Detalhe do Cliente 2.0", () => {
             comprovantes: [],
             arquivos: [{
                 id: 15,
-                nome_arquivo: "pod-entrega.jpg",
+                nome_arquivo: "0123456789abcdef0123456789abcdef.jpg",
                 data_upload: "05/11/2026",
                 download_endpoint: "/api/comprovantes/arquivos/15/download",
             }],
         });
         montar();
 
-        expect(await screen.findByText("pod-entrega.jpg")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "Abrir pod-entrega.jpg" }));
+        expect(await screen.findByText("Foto da entrega 01")).toBeTruthy();
+        expect(screen.queryByText("0123456789abcdef0123456789abcdef.jpg")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Abrir Foto da entrega 01" }));
         expect(abrir).toHaveBeenCalledWith("/api/comprovantes/arquivos/15/download");
     });
 

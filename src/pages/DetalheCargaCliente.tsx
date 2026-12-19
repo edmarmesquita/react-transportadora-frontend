@@ -355,32 +355,30 @@ function DetalheCargaCliente() {
                                         <p role="alert" className="mensagem-erro">{erroDownload}</p>
                                     )}
 
-                                    {arquivosComprovante.map((arquivo) => (
-                                        <div
-                                            className="arquivo-item"
-                                            key={arquivo.id}
-                                        >
-                                            <div>
-                                                <strong>
-                                                    {arquivo.nome_arquivo}
-                                                </strong>
-
-                                                <small>
-                                                    {arquivo.data_upload}
-                                                </small>
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => abrirArquivo(
-                                                    arquivo.download_endpoint
-                                                )}
-                                                className="btn-detalhes"
-                                            >
-                                                Abrir {arquivo.nome_arquivo}
-                                            </button>
-                                        </div>
-                                    ))}
+                                    {(() => {
+                                        let numeroPOD = 0;
+                                        return arquivosComprovante.map((arquivo) => {
+                                            const ehPOD = /^[a-f0-9]{32}\.(?:jpg|png)$/i.test(arquivo.nome_arquivo);
+                                            const nomeVisivel = ehPOD
+                                                ? `Foto da entrega ${String(++numeroPOD).padStart(2, "0")}`
+                                                : arquivo.nome_arquivo;
+                                            return (
+                                                <div className="arquivo-item" key={arquivo.id}>
+                                                    <div>
+                                                        <strong>{nomeVisivel}</strong>
+                                                        <small>{arquivo.data_upload}</small>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => abrirArquivo(arquivo.download_endpoint)}
+                                                        className="btn-detalhes"
+                                                    >
+                                                        Abrir {nomeVisivel}
+                                                    </button>
+                                                </div>
+                                            );
+                                        });
+                                    })()}
                                 </div>
                             )}
                         </section>

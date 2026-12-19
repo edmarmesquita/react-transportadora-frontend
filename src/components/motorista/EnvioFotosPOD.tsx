@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../services/api";
+import { prepararFotoPOD } from "../../services/podImage";
 
 const LIMITE_FOTOS = 5;
-const LIMITE_BYTES = 10 * 1024 * 1024;
 
 type FotoSelecionada = {
     id: number;
     arquivo: File;
     url: string;
+    redimensionada: boolean;
 };
 
 type Props = {
@@ -19,6 +20,7 @@ type Props = {
 export default function EnvioFotosPOD({ viagemId, status, onUploaded }: Props) {
     const [fotos, setFotos] = useState<FotoSelecionada[]>([]);
     const [enviando, setEnviando] = useState(false);
+    const [preparando, setPreparando] = useState(false);
     const [progresso, setProgresso] = useState({ total: 0, concluidas: 0, atual: 0 });
     const [mensagem, setMensagem] = useState("");
     const [erro, setErro] = useState("");
@@ -38,7 +40,7 @@ export default function EnvioFotosPOD({ viagemId, status, onUploaded }: Props) {
         setFotos(novasFotos);
     }
 
-    function selecionarFotos(lista: FileList | null) {
+    async function selecionarFotos(lista: FileList | null) {
         if (!lista?.length) return;
         setErro("");
         setMensagem("");
@@ -47,12 +49,11 @@ export default function EnvioFotosPOD({ viagemId, status, onUploaded }: Props) {
         const invalidas = escolhidas.filter((arquivo) => {
             const extensao = arquivo.name.split(".").pop()?.toLowerCase();
             return !["jpg", "jpeg", "png"].includes(extensao ?? "")
-                || !["image/jpeg", "image/png"].includes(arquivo.type)
-                || arquivo.size > LIMITE_BYTES;
+                || !["image/jpeg", "image/png"].includes(arquivo.type);
         });
 
         if (invalidas.length) {
-            setErro("Selecione imagens JPEG ou PNG de até 10 MB cada.");
+            setErro("Selecione imagens JPEG ou PNG.");
             return;
         }
 
@@ -61,12 +62,28 @@ export default function EnvioFotosPOD({ viagemId, status, onUploaded }: Props) {
             return;
         }
 
-        const novas = escolhidas.map((arquivo) => ({
-            id: proximoId.current++,
-            arquivo,
-            url: URL.createObjectURL(arquivo),
-        }));
-        atualizarFotos([...fotosRef.current, ...novas]);
+        setPreparando(true);
+        const novas: FotoSelecionada[] = [];
+        try {
+            for (const arquivo of escolhidas) {
+                const preparada = await prepararFotoPOD(arquivo);
+                novas.push({
+                    id: proximoId.current++,
+                    arquivo: preparada.arquivo,
+                    url: URL.createObjectURL(preparada.arquivo),
+                    redimensionada: preparada.redimensionada,
+                });
+            }
+            atualizarFotos([...fotosRef.current, ...novas]);
+            if (novas.some((foto) => foto.redimensionada)) {
+                setMensagem("Imagens grandes foram ajustadas para o envio, mantendo o enquadramento.");
+            }
+        } catch (falha) {
+            novas.forEach((foto) => URL.revokeObjectURL(foto.url));
+            setErro(falha instanceof Error ? falha.message : "Não foi possível preparar as imagens.");
+        } finally {
+            setPreparando(false);
+        }
     }
 
     function removerFoto(id: number) {
@@ -78,6 +95,7 @@ export default function EnvioFotosPOD({ viagemId, status, onUploaded }: Props) {
     async function enviarFotos() {
         if (
             envioEmAndamento.current
+            || preparando
             || !statusPermitido
             || fotosRef.current.length === 0
         ) return;
@@ -138,10 +156,10 @@ export default function EnvioFotosPOD({ viagemId, status, onUploaded }: Props) {
             ) : (
                 <>
                     <div className="motorista-pod-acoes">
-                        <button type="button" className="btn-nova-carga" onClick={() => inputGaleria.current?.click()} disabled={enviando}>
+                        <button type="button" className="btn-nova-carga" onClick={() => inputGaleria.current?.click()} disabled={enviando || preparando}>
                             Selecionar fotos
                         </button>
-                        <button type="button" className="btn-nova-carga" onClick={() => inputCamera.current?.click()} disabled={enviando}>
+                        <button type="button" className="btn-nova-carga" onClick={() => inputCamera.current?.click()} disabled={enviando || preparando}>
                             Abrir câmera
                         </button>
                     </div>
@@ -151,6 +169,7 @@ export default function EnvioFotosPOD({ viagemId, status, onUploaded }: Props) {
                         type="file"
                         accept="image/jpeg,image/png"
                         multiple
+                        disabled={enviando || preparando}
                         aria-label="Selecionar fotos da entrega"
                         onChange={(evento) => {
                             selecionarFotos(evento.target.files);
@@ -163,20 +182,21 @@ export default function EnvioFotosPOD({ viagemId, status, onUploaded }: Props) {
                         type="file"
                         accept="image/jpeg,image/png"
                         capture="environment"
+                        disabled={enviando || preparando}
                         aria-label="Capturar foto da entrega"
                         onChange={(evento) => {
                             selecionarFotos(evento.target.files);
                             evento.target.value = "";
                         }}
                     />
-                    <p>{fotos.length} de {LIMITE_FOTOS} fotos selecionadas. O servidor aplica o limite total por viagem.</p>
+                    <p aria-live="polite">{preparando ? "Preparando imagens para manter a qualidade e respeitar os limites do servidor..." : `${fotos.length} de ${LIMITE_FOTOS} fotos selecionadas. O servidor aplica o limite total por viagem.`}</p>
                     {fotos.length > 0 && (
                         <ul className="motorista-fotos-lista">
                             {fotos.map((foto) => (
                                 <li key={foto.id}>
-                                    <img src={foto.url} alt={`Prévia de ${foto.arquivo.name}`} />
-                                    <span>{foto.arquivo.name}</span>
-                                    <button type="button" onClick={() => removerFoto(foto.id)} disabled={enviando} aria-label={`Remover foto ${foto.arquivo.name}`}>
+                                    <img src={foto.url} alt={`Prévia da foto da entrega ${String(fotos.indexOf(foto) + 1).padStart(2, "0")}`} />
+                                    <span>Foto da entrega {String(fotos.indexOf(foto) + 1).padStart(2, "0")}</span>
+                                    <button type="button" onClick={() => removerFoto(foto.id)} disabled={enviando || preparando} aria-label={`Remover foto da entrega ${String(fotos.indexOf(foto) + 1).padStart(2, "0")}`}>
                                         Remover
                                     </button>
                                 </li>
@@ -184,7 +204,7 @@ export default function EnvioFotosPOD({ viagemId, status, onUploaded }: Props) {
                         </ul>
                     )}
                     {fotos.length > 0 && (
-                        <button type="button" className="btn-nova-carga" onClick={() => void enviarFotos()} disabled={enviando || !statusPermitido}>
+                        <button type="button" className="btn-nova-carga" onClick={() => void enviarFotos()} disabled={enviando || preparando || !statusPermitido}>
                             {enviando ? `Enviando foto ${progresso.atual} de ${progresso.total}...` : "Enviar fotos da entrega"}
                         </button>
                     )}
