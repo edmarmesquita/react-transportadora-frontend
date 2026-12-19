@@ -3658,6 +3658,15 @@ textarea {
 .motorista-aviso-chegada-enviado { font-weight: 800; }
 .motorista-fotos-ocorrencia { min-width: 0; margin: 18px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 12px; }
 .motorista-fotos-ocorrencia h3 { margin: 0 0 12px; font-size: 17px; }
+.motorista-pod { background: #fff; }
+.motorista-pod h2 { margin: 0 0 10px; font-size: 18px; }
+.motorista-pod > p { overflow-wrap: anywhere; }
+.motorista-pod-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.motorista-pod-acoes button { min-height: 44px; }
+.motorista-pod-input { display: none; }
+.motorista-pod-progresso { display: grid; gap: 6px; margin-top: 12px; }
+.motorista-pod-progresso progress { width: 100%; min-height: 12px; accent-color: #2563eb; }
+.motorista-pod-progresso span { font-size: 14px; }
 .motorista-fotos-adicionar { display: block; font-weight: 700; margin-bottom: 8px; }
 .ocorrencias-fotos-persistidas { min-width: 0; margin: 18px 0; padding: 16px; border: 1px solid #cbd5e1; border-radius: 12px; }
 .ocorrencias-fotos-persistidas h2 { margin: 0 0 14px; font-size: 18px; }
