@@ -8,6 +8,7 @@ import ListaComprovantes, {
 } from "../components/admin/ListaComprovantes"
 import RastreamentoViagem from "../components/admin/RastreamentoViagem"
 import PainelOperacionalMotorista from "../components/motorista/PainelOperacionalMotorista"
+import EnvioFotosPOD from "../components/motorista/EnvioFotosPOD"
 import { buscarUsuarioLogado } from "../services/authService";
 import { useNotification } from "../components/ui/NotificationContext";
 import { transicoesViagem } from "../constants/estadosOperacionais";
@@ -676,6 +677,14 @@ function DetalheViagem() {
                         <ListaComprovantes
                             arquivos={arquivosComprovante}
                         />
+
+                        {ehMotorista && viagem && (
+                            <EnvioFotosPOD
+                                viagemId={viagem.id}
+                                status={viagem.status}
+                                onUploaded={carregarArquivosComprovante}
+                            />
+                        )}
 
                         <RastreamentoViagem
                             viagemId={Number(id)}

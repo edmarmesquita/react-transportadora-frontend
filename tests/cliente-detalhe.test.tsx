@@ -164,6 +164,24 @@ describe("Detalhe do Cliente 2.0", () => {
         if (tipo === "comprovantes") expect(screen.queryByText("Nenhum comprovante disponível até o momento.")).toBeNull();
     });
 
+    it("exibe e abre um POD disponibilizado para o cliente autorizado", async () => {
+        comprovantes.mockResolvedValue({
+            comprovantes: [],
+            arquivos: [{
+                id: 15,
+                nome_arquivo: "0123456789abcdef0123456789abcdef.jpg",
+                data_upload: "05/11/2026",
+                download_endpoint: "/api/comprovantes/arquivos/15/download",
+            }],
+        });
+        montar();
+
+        expect(await screen.findByText("Foto da entrega 01")).toBeTruthy();
+        expect(screen.queryByText("0123456789abcdef0123456789abcdef.jpg")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Abrir Foto da entrega 01" }));
+        expect(abrir).toHaveBeenCalledWith("/api/comprovantes/arquivos/15/download");
+    });
+
     it("volta para Minhas Cargas", () => {
         montar();
         expect(screen.getByRole("link", { name: "Voltar para Minhas Cargas" }).getAttribute("href")).toBe("/portal/cliente/minhas-cargas");
